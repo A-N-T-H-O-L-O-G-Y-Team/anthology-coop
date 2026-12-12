@@ -1,0 +1,11 @@
+; Anthology STORYLINES 3.0.2 moved its inventory tests into local helpers.
+; Include the party only in the host's automatic Last Dawn progression and failure checks.
+[operacia_monolith]
+from_1 = "local function has_item(section)"
+to_1 = "local function has_item(section, party) if party and XrrHosting and XrrAlife():PartyItemCount(section) > 0 then return true end"
+from_2 = "if has_item("cs_informer_pda") and not"
+to_2 = "if has_item("cs_informer_pda", true) and not"
+from_3 = "if has_item("cs_deshefrator") and not"
+to_3 = "if has_item("cs_deshefrator", true) and not"
+from_4 = "and not has_item("cs_informer_pda") then"
+to_4 = "and not has_item("cs_informer_pda", true) then"

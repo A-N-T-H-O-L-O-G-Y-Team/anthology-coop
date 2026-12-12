@@ -1,0 +1,21 @@
+[r1rd_inventory]
+from_1 = "function ensure_box(s,owner)"
+to_1 = "function ensure_box(s,owner) if XrrPeering then return xrr_anthology_devices.peer_box(s,owner) end"
+from_2 = "if not s.initialized then"
+to_2 = "if not XrrPeering and not s.initialized then"
+
+[r1rd_core]
+from_1 = "if r1rd_inventory.actor_has(obj) then db.actor:drop_item(obj) end"
+to_1 = "xrr_anthology_recon.begin(obj) if r1rd_inventory.actor_has(obj) then db.actor:drop_item(obj) end"
+from_3 = "function crash(s,obj)"
+to_3 = "function crash(s,obj) if obj then xrr_anthology_recon.stop(obj:id()) end"
+
+from_2 = "alife():set_switch_offline(obj:id(),true);message("
+to_2 = "xrr_anthology_recon.stop(obj:id());alife():set_switch_offline(obj:id(),true);message("
+
+from_4 = "alife():set_switch_offline(obj:id(),true);log("
+to_4 = "xrr_anthology_recon.stop(obj:id());alife():set_switch_offline(obj:id(),true);log("
+
+[r1rd_world]
+from_1 = "obj:force_set_rotation(v(yaw or 0,pitch or 0,roll or 0),false)"
+to_1 = "obj:force_set_rotation(v(yaw or 0,pitch or 0,roll or 0),false) xrr_anthology_recon.moved(obj,pos,yaw,pitch,roll)"

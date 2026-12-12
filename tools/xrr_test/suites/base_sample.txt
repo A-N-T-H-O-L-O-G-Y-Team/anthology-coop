@@ -1,0 +1,18 @@
+# A short base Anomaly suite: host + peer, every way a world can end.
+#   .\test.ps1 -Suite base_sample -Peer
+save 29
+smoke
+despawn_request
+session_rules
+peer_leaves            # the peer ends its session; it rejoins the next world from the menu
+---
+save test_place
+corpse_join            # reloads: the peer leaves and rejoins mid-test
+host_ends              # the host ends the session and loads the next world solo
+---
+save 29
+save_load_cut          # reloads: a host save load mid-test
+player_record          # the peer's actor dies; the next world's load brings it back
+---
+save test_place
+code_hygiene

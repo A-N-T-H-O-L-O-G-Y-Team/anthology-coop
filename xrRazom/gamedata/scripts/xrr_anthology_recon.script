@@ -1,0 +1,138 @@
+local flights, mirrors = {}, {}
+local my_id, last_sent, next_check
+
+local function platform(id)
+    local obj = level.object_by_id(id)
+    local def = obj and r1rd_logic.items[obj:section()]
+    if def and def.kind == "platform" then return obj, def end
+end
+local function finish(id)
+    local seat = flights[id]
+    if not seat then return end
+    flights[id] = nil
+    local obj = platform(id)
+    if obj and obj:name()==seat.name and not obj:parent() then
+        local shell=obj:get_physics_shell()
+        if shell then shell:unfreeze() end
+        alife():set_switch_offline(id,true)
+    end
+    if XrrHosting then xrr_script_event.send("anthology:r1_end",nil,tostring(id)) end
+end
+local function reserve(id,_,_,sender)
+    local obj = platform(id)
+    local avatar = xrr_use_intent.requester_avatar(sender)
+    if not obj or not avatar or not avatar:alive() or flights[id] then return end
+    local parent=obj:parent()
+    if parent and parent:id()~=avatar:id() then return end
+    if not parent and obj:position():distance_to(avatar:position())>3 then return end
+    for _,seat in pairs(flights) do if seat.pilot==sender then return end end
+    local uid=r1rd_bind.uid(obj)
+    local state=uid and r1rd_state.get(uid)
+    if not state or state.flight then return end
+    flights[id]={name=obj:name(),pilot=sender,expires=time_global()+7000}
+end
+function begin(obj)
+    if not XrrSessionActive then return end
+    my_id,last_sent=obj:id(),nil
+    if XrrPeering then xrr_use_intent.request{verb="anthology:r1_launch",obj_id=my_id} end
+end
+function stop(id)
+    if my_id~=id then return end
+    my_id=nil
+    if XrrPeering then xrr_use_intent.request{verb="anthology:r1_stop",obj_id=id}
+    elseif XrrHosting then xrr_script_event.send("anthology:r1_end",nil,tostring(id)) end
+end
+local function encode(id,pos,yaw,pitch,roll)
+    return string.format("%d|%.3f|%.3f|%.3f|%.4f|%.4f|%.4f",id,pos.x,pos.y,pos.z,
+        (yaw or 0)%(math.pi*2),pitch or 0,roll or 0)
+end
+local function decode(args)
+    if type(args)~="string" or #args>145 then return end
+    local n={}
+    for field in args:gmatch("[^|]+") do
+        local x=tonumber(field)
+        if not x or x~=x or math.abs(x)>100000 then return end
+        n[#n+1]=x
+    end
+    if #n~=7 or n[1]<0 or (n[1]==65535 or n[1]>4294967294) or n[1]~=math.floor(n[1]) or
+        math.abs(n[5])>7 or math.abs(n[6])>4 or math.abs(n[7])>4 then return end
+    return n[1],{x=n[2],y=n[3],z=n[4]},vector():set(n[5],n[6],n[7])
+end
+function moved(obj,pos,yaw,pitch,roll)
+    if not XrrSessionActive or obj:id()~=my_id then return end
+    local now=time_global()
+    if last_sent and now-last_sent<90 then return end
+    last_sent=now
+    local payload=encode(my_id,pos,yaw,pitch,roll)
+    if XrrPeering then xrr_use_intent.request{verb="anthology:r1_move",obj_id=my_id,args=payload}
+    else xrr_script_event.send("anthology:r1_pose",nil,payload) end
+end
+local function move_for(id,_,args,sender)
+    local seat=flights[id]
+    if not seat or seat.pilot~=sender then return end
+    local token,pos,angle=decode(args)
+    local obj,def=platform(id)
+    local avatar=xrr_use_intent.requester_avatar(sender)
+    if token~=id or not obj or obj:name()~=seat.name or not avatar or not avatar:alive() then return end
+    if obj:parent() then return end
+    local now=time_global()
+    local dt=seat.tick and (now-seat.tick)*.001 or nil
+    if dt and dt<.04 then return end
+    local desired=vector():set(pos.x,pos.y,pos.z)
+    local limit=dt and (1+math.min(dt,1)*def.speed*2) or 5
+    if obj:position():distance_to(desired)>limit or avatar:position():distance_to(desired)>def.range*1.5+10 then return end
+    if not seat.tick then
+        if not r1rd_world.freeze(obj) then return end
+        alife():set_switch_online(id,true)
+        alife():set_switch_offline(id,false)
+    end
+    seat.tick,seat.expires=now,now+4000
+    obj:force_set_position(desired,false)
+    obj:force_set_rotation(angle,false)
+    xrr_script_event.send("anthology:r1_pose",nil,args)
+end
+local function observe(args,sender)
+    if not XrrPeering or sender~="host" then return end
+    local id,pos,angle=decode(args)
+    if not id or id==my_id then return end
+    local obj=platform(id)
+    if not obj or obj:parent() then return end
+    mirrors[id]={name=obj:name(),from=vector():set(obj:position()),target=vector():set(pos.x,pos.y,pos.z),
+        angle=angle,time=time_global()}
+end
+local function tick()
+    local now=time_global()
+    if XrrPeering then
+        for id,v in pairs(mirrors) do
+            local obj=platform(id)
+            if not obj or obj:name()~=v.name or obj:parent() or now-v.time>1500 then mirrors[id]=nil
+            else
+                local p=vector()
+                p:lerp(v.from,v.target,math.min(1,(now-v.time)/90))
+                obj:force_set_position(p,false)
+                obj:force_set_rotation(v.angle,false)
+            end
+        end
+    elseif XrrHosting then
+        if next_check and now<next_check then return end
+        next_check=now+500
+        for id,seat in pairs(flights) do if now>seat.expires then finish(id) end end
+    else
+        my_id=nil
+        for id in pairs(flights) do finish(id) end
+        if next(mirrors) then mirrors={} end
+    end
+end
+function on_game_start()
+    xrr_use_intent.register("anthology:r1_launch",reserve)
+    xrr_use_intent.register("anthology:r1_move",move_for)
+    xrr_use_intent.register("anthology:r1_stop",function(id,_,_,sender)
+        if flights[id] and flights[id].pilot==sender then finish(id) end
+    end)
+    xrr_script_event.register("anthology:r1_pose",observe)
+    xrr_script_event.register("anthology:r1_end",function(arg,sender)
+        local id=tonumber(arg)
+        if id and sender=="host" then mirrors[id]=nil end
+    end)
+    RegisterScriptCallback("actor_on_update",tick)
+end

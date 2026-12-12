@@ -1,0 +1,53 @@
+////////////////////////////////////////////////////////////////////////////
+//	Module 		: actor_memory.cpp
+//	Created 	: 15.09.2005
+//  Modified 	: 15.09.2005
+//	Author		: Dmitriy Iassenev
+//	Description : actor memory
+////////////////////////////////////////////////////////////////////////////
+
+#include "stdafx.h"
+#include "actor_memory.h"
+#include "actor.h"
+#include "../xrEngine/camerabase.h"
+#include "gamepersistent.h"
+#include "xrRazom/bridge/xrr_bridge_core.h"  // xrRazom
+
+CActorMemory::CActorMemory(CActor* actor) :
+	inherited(
+		actor,
+		100
+	),
+	m_actor(actor)
+{
+	VERIFY(m_actor);
+}
+
+bool CActorMemory::feel_vision_isRelevant(CObject* O)
+{
+	CEntityAlive* entity_alive = smart_cast<CEntityAlive*>(O);
+	if (!entity_alive)
+		return (false);
+
+	return (true);
+}
+
+void CActorMemory::camera(
+	Fvector& position,
+	Fvector& direction,
+	Fvector& normal,
+	float& field_of_view,
+	float& aspect_ratio,
+	float& near_plane,
+	float& far_plane
+)
+{
+	// xrRazom: an avatar's active camera is the third-person one it renders with; it sees
+	// from its first-person eye, which cam_Update keeps current.
+	CCameraBase& camera = xrr_is_remote_actor(m_actor) ? *m_actor->cam_FirstEye() : *m_actor->cam_Active();
+	camera.Get(position, direction, normal);
+	field_of_view = deg2rad(camera.f_fov);
+	aspect_ratio = camera.f_aspect;
+	near_plane = .1f;
+	far_plane = g_pGamePersistent->Environment().CurrentEnv->far_plane;
+}

@@ -1,0 +1,120 @@
+--[[
+  xrRazom — STALKER Anomaly Co-op
+  Разом нас багато. (Together we are many.)
+
+  Host-authoritative fast-travel / backpack-travel options and the co-op
+  session rules, riding the MCM authority overlay. Peers' travel modules
+  re-read on the on_option_change the delta handler already fires.
+]]
+
+local PREFIX = "options/"  -- keeps these keys clear of real MCM paths
+
+local DECLARED = {
+    "gameplay/fast_travel/state",
+    "gameplay/fast_travel/on_combat",
+    "gameplay/fast_travel/on_overweight",
+    "gameplay/fast_travel/on_damage",
+    "gameplay/fast_travel/on_emission",
+    "gameplay/fast_travel/long_names",
+    "gameplay/fast_travel/visit_message",
+    "gameplay/fast_travel/time",
+    "gameplay/backpack_travel/state",
+    "gameplay/backpack_travel/on_combat",
+    "gameplay/backpack_travel/on_overweight",
+    "gameplay/backpack_travel/on_damage",
+    "gameplay/backpack_travel/on_emission",
+    "gameplay/backpack_travel/time",
+}
+
+local _installed = false
+local _recollect = xrr_patch_common.debounce(250)
+
+local function may_push()
+    return not XrrIsConnected()
+end
+
+local function push(path)
+    return xrr_mcm_authority.push_authored(ui_options.get, path, PREFIX .. path)
+end
+
+-- The Options → xrRazom session page; each id's console variable is "xrr_" .. id.
+-- C++ reads rescue / rescue_medkit under these same keys.
+local SESSION_PREFIX = PREFIX .. "xrrazom/xrr_session/"
+local SESSION_RULES = {
+    friendly_fire        = "bool",
+    rescue               = "bool",
+    rescue_medkit        = "bool",
+    allow_peer_save_load = "bool",
+    sync_teleport        = "bool",
+    teleport_radius      = "number",
+    party_fast_travel    = "bool",
+    gather_radius        = "number",
+}
+
+local function local_rule(id, kind)
+    if kind == "bool" then return get_console_cmd(1, "xrr_" .. id) and true or false end
+    return tonumber(get_console_cmd(0, "xrr_" .. id))
+end
+
+-- A session rule as it governs this machine: the host's value on a peer, the own
+-- variable on the host or solo, or when an older host never pushed the rule.
+function session_rule(id)
+    local kind = SESSION_RULES[id]
+    -- The options page calls in from the main menu, before xrr_core defines this.
+    if XrrIsConnected and XrrIsConnected() then
+        local mcm = XrrMcm()
+        local key = SESSION_PREFIX .. id
+        if mcm:OverlayTag(key) >= 0 then
+            if kind == "bool" then return mcm:OverlayBool(key) end
+            return mcm:OverlayNumber(key)
+        end
+    end
+    return local_rule(id, kind)
+end
+
+-- Read from the cvars: ui_options.get reaches an appended page only when
+-- Modded Exes re-runs init_opt_coder.
+local function push_session_rules()
+    local mcm = XrrMcm()
+    for id, kind in pairs(SESSION_RULES) do
+        local value = local_rule(id, kind)
+        if kind == "bool" then
+            mcm:AuthoritySetBool(SESSION_PREFIX .. id, value)
+        elseif value then
+            mcm:AuthoritySetNumber(SESSION_PREFIX .. id, value)
+        end
+    end
+end
+
+-- C++ drops unchanged values, so the flush carries only the delta.
+local function collect()
+    for _, path in ipairs(DECLARED) do push(path) end
+    push_session_rules()
+    XrrMcm():AuthorityFlush()
+end
+
+-- Carries no argument, so every unrelated Apply fires it too: defer the sweep.
+local function on_option_change()
+    _recollect.mark()
+end
+
+local function actor_on_update()
+    if _recollect.due() and may_push() then collect() end
+end
+
+local function should_lock(curr_tree)
+    if not XrrIsConnected() then return false end
+    return curr_tree.id == "fast_travel" or curr_tree.id == "backpack_travel"
+end
+
+-- Must run after xrr_mcm_authority installs.
+function apply()
+    if _installed then return end
+    _installed = true
+
+    if may_push() then collect() end
+    RegisterScriptCallback("on_option_change", on_option_change)
+    RegisterScriptCallback("actor_on_update", actor_on_update)
+    xrr_ui_option_lock.install(ui_options, "UIOptions", should_lock, "ui_xrr_travel_host_owned")
+    log("[xrRazom] travel settings authority: installed")
+end

@@ -1,0 +1,292 @@
+-- The pilot owns the camera. The host owns the X-Ray physics shell and the kit.
+local leases, views = {}, {}
+local pending
+local awaiting = {}
+local next_tick = 0
+local function number(s, bound)
+    local v = tonumber(s)
+    if v and v == v and math.abs(v) <= bound then return v end
+end
+local function object_id(value)
+    local id = number(value, 4294967294)
+    if id and id >= 0 and id ~= 65535 and id == math.floor(id) then return id end
+end
+local function fields(s)
+    local t = {}
+    if type(s) == "string" and #s <= 180 then
+        for n in s:gmatch("[^|]+") do t[#t+1] = n end
+    end
+    return t
+end
+local function section_ok(obj)
+    return obj and fpvd_fpv.xrr_chassis(obj:section())
+end
+local function chassis(id, lease)
+    local obj = level.object_by_id(id)
+    if obj and obj:name() == lease.name and section_ok(obj) then return obj end
+end
+local function give_up(id)
+    local lease = leases[id]
+    if not lease then return end
+    leases[id] = nil
+    local obj = chassis(id, lease)
+    local shell = obj and obj:get_physics_shell()
+    if shell then
+        shell:unfreeze()
+    end
+    if XrrHosting then xrr_script_event.send("anthology:fpv_end",nil,tostring(id)) end
+end
+function active(id)
+    return leases[id] ~= nil or views[id] ~= nil
+end
+function request(inv, start, begin)
+    local now = time_global()
+    if pending and now < pending.deadline then return end
+    pending = {item=inv:id(), begin=begin, deadline=now+12000, map=level.name()}
+    xrr_use_intent.request{verb="anthology:fpv_launch",obj_id=inv:id(),
+        args=string.format("%.3f|%.3f|%.3f",start.x,start.y,start.z)}
+end
+local function try_launch(id, args, sender)
+    local avatar = xrr_use_intent.requester_avatar(sender)
+    if not avatar or not avatar:alive() then return end
+    for existing, lease in pairs(leases) do
+        if lease.pilot == sender then
+            if lease.item == id then
+                xrr_script_event.send("anthology:fpv_ready",sender,id.."|"..existing)
+            end
+            return
+        end
+    end
+    local source = alife_object(id)
+    if source and source.parent_id ~= avatar:id() then return end
+    local item = level.object_by_id(id)
+    local parent = item and item:parent()
+    if not (source and item and parent) then return "wait" end
+    if source:name() ~= item:name() or parent:id() ~= avatar:id() then return end
+    local section = fpvd_fpv.xrr_kit(item:section())
+    local t = fields(args)
+    local x,y,z = number(t[1],100000),number(t[2],100000),number(t[3],100000)
+    if not (section and item:condition()>0 and x and y and z) then return end
+    local pos=vector():set(x,y,z)
+    if pos:distance_to(avatar:position()) > 4 then return end
+    local se=alife_create(section,pos,avatar:level_vertex_id(),avatar:game_vertex_id())
+    if not se then return end
+    leases[se.id]={name=se:name(),pilot=sender,item=id,kit=item:section(),start=pos,
+        hull=item:condition(),expires=time_global()+25000}
+    alife_release_id(id)
+    xrr_script_event.send("anthology:fpv_ready",sender,id.."|"..se.id)
+end
+local function launch(id, _, args, sender)
+    if awaiting[sender] then return end
+    if try_launch(id, args, sender) == "wait" then
+        -- Peer inventory promotion can precede the host-side online item and its parent.
+        awaiting[sender] = {id=id, args=args, expires=time_global()+3500, map=level.name()}
+    end
+end
+local function ready(args,sender)
+    if sender~="host" or not XrrPeering or not pending then return end
+    local t=fields(args)
+    local id=object_id(t[2])
+    if tonumber(t[1])~=pending.item or not id or not db.actor:alive() or pending.map~=level.name() then return end
+    local begin=pending.begin
+    pending=nil
+    begin(id)
+end
+-- Send the pilot's controls. The host steps the stock FPV force controller
+-- against its own collision world, including between incoming packets.
+local function receive_drive(id, _, args, sender)
+    local lease = leases[id]
+    if not lease or lease.pilot ~= sender then return end
+    local t = fields(args)
+    local seq = object_id(t[1])
+    local forward, strafe, vertical = number(t[2],1), number(t[3],1), number(t[4],1)
+    local yaw, pitch, roll = number(t[5],7), number(t[6],2), number(t[7],2)
+    local held, flags = number(t[8],5), number(t[9],15)
+    if not (seq and forward and strafe and vertical and yaw and pitch and roll and held and flags)
+        or held < 0 or flags < 0 or flags ~= math.floor(flags) or seq <= (lease.seq or 0) then return end
+    local avatar = xrr_use_intent.requester_avatar(sender)
+    if not avatar or not avatar:alive() then give_up(id) return end
+    lease.seq, lease.received = seq, time_global()
+    lease.expires = lease.received + 3000
+    lease.input = {yaw=yaw, pitch=pitch, roll=roll, control_forward=forward,
+        control_strafe=strafe, control_vertical=vertical, move_hold_time=held,
+        has_move_input=bit.band(flags,1)~=0, hovering=bit.band(flags,2)~=0,
+        precision=bit.band(flags,4)~=0, boost=bit.band(flags,8)~=0}
+end
+
+function peer_step(f, obj, now, boost)
+    local v = views[f.obj_id]
+    f.pos:set(obj:position())
+    if v then
+        f.vel:set(v.velocity)
+        f.applied_ax, f.applied_ay, f.applied_az = v.ax, v.ay, v.az
+    end
+    if now >= (f.next_network_drive or 0) then
+        f.next_network_drive = now + 40
+        f.net_seq = (f.net_seq or 0) + 1
+        local flags = (f.has_move_input and 1 or 0) + (f.hovering and 2 or 0)
+            + (f.precision and 4 or 0) + (boost and 8 or 0)
+        local args = string.format("%d|%.4f|%.4f|%.4f|%.4f|%.4f|%.4f|%.3f|%d",
+            f.net_seq, f.control_forward, f.control_strafe, f.control_vertical,
+            f.yaw % (2*math.pi), f.pitch, f.roll, f.move_hold_time, flags)
+        xrr_use_intent.request{verb="anthology:fpv_drive",obj_id=f.obj_id,args=args}
+    end
+    return true, "", boost, f.vel:magnitude()
+end
+
+function sync(f, original)
+    if XrrHosting then
+        local obj = original(f)
+        if obj and obj ~= "pending" then
+            local lease = leases[f.obj_id]
+            if not lease then
+                lease = {name=obj:name(), pilot="host"}
+                leases[f.obj_id] = lease
+            end
+            lease.state = f
+        end
+        return obj
+    end
+    local obj = level.object_by_id(f.obj_id)
+    if not obj then
+        if not f.physical_seen then return "pending" end
+        return false
+    end
+    if not section_ok(obj) then return false end
+    if not f.physical_ready then
+        f.physical_seen, f.physical_ready = true, true
+        f.last_physics_pos = vector():set(obj:position())
+        f.pos:set(f.last_physics_pos)
+    end
+    return obj
+end
+
+local function remote_step(id, lease, obj, now)
+    local shell = obj:get_physics_shell()
+    if not shell then return end
+    local f = lease.state
+    if not f then
+        local _, payload = fpvd_fpv.xrr_kit(lease.kit)
+        f = {obj_id=id, spawn_position=lease.start, origin=vector():set(lease.start),
+            pos=vector():set(lease.start), vel=vector():set(0,0,0), phase="ground",
+            yaw=0, pitch=0, roll=0, hp=lease.hull, payload=payload, can_rotate=true,
+            collision_ray=ray_pick(), movement_ray=ray_pick(), collision_warning_until=0}
+        lease.state = f
+    end
+    local input = lease.input
+    if input then
+        if f.phase ~= "flying" then
+            if not f.physical_ready then fpvd_fpv.xrr_host_sync(f) end
+            f.phase, f.orientation_lock_until, f.next_force_at = "flying", now+750, now
+            shell:unfreeze()
+        end
+        if now - lease.received > 250 then
+            input.control_forward,input.control_strafe,input.control_vertical = 0,0,0
+            input.has_move_input,input.hovering,input.boost = false,true,false
+            input.move_hold_time = 0
+        end
+        for key,value in pairs(input) do f[key]=value end
+    end
+    fpvd_fpv.xrr_host_sync(f)
+    if f.phase == "flying" then fpvd_fpv.xrr_host_step(f,obj,now) end
+end
+
+function release(id)
+    if XrrHosting then give_up(id)
+    elseif XrrPeering then xrr_use_intent.request{verb="anthology:fpv_release",obj_id=id} end
+end
+function fire(id)
+    xrr_use_intent.request{verb="anthology:fpv_payload",obj_id=id}
+end
+local function payload_for(id, _, _, sender)
+    local lease=leases[id]
+    if not lease or lease.pilot~=sender then return end
+    local avatar=xrr_use_intent.requester_avatar(sender)
+    local obj=chassis(id,lease)
+    local _,payload=fpvd_fpv.xrr_kit(lease.kit)
+    if not avatar or not avatar:alive() or not obj or not payload then return end
+    if not fpvd_fpv.xrr_host_payload(payload,obj) then return end
+    xrr_script_event.send("anthology:fpv_fired",sender,tostring(id))
+    give_up(id)
+    alife_release_id(id)
+end
+local function observe(args,sender)
+    if sender~="host" or not XrrPeering then return end
+    local t=fields(args)
+    local id=object_id(t[1])
+    local obj=id and level.object_by_id(id)
+    if not section_ok(obj) then return end
+    local x,y,z=number(t[2],100000),number(t[3],100000),number(t[4],100000)
+    local p,h,b=number(t[5],4),number(t[6],7),number(t[7],4)
+    local vx,vy,vz=number(t[8],1000),number(t[9],1000),number(t[10],1000)
+    local ax,ay,az=number(t[11],1000),number(t[12],1000),number(t[13],1000)
+    if not (x and y and z and h and p and b and vx and vy and vz and ax and ay and az) then return end
+    local old,now = views[id],time_global()
+    local interval = old and math.max(25, math.min(100, now-old.time)) or 50
+    views[id]={name=obj:name(),start=vector():set(obj:position()),target=vector():set(x,y,z),
+        angle=vector():set(p,h,b),velocity=vector():set(vx,vy,vz),
+        ax=ax, ay=ay, az=az, time=now, interval=interval}
+end
+local function update()
+    local now=time_global()
+    if pending and (now>pending.deadline or not XrrPeering or pending.map~=level.name()) then pending=nil end
+    if XrrPeering then
+        for id,v in pairs(views) do
+            local obj=chassis(id,v)
+            if not obj or now-v.time>1500 then views[id]=nil
+            else
+                local k=math.min(1,(now-v.time)/v.interval)
+                local pos=vector()
+                pos:lerp(v.start,v.target,k)
+                pos:mad(v.velocity, math.max(0, math.min(50, now-v.time-v.interval))/1000)
+                obj:force_set_position(pos,false)
+                obj:force_set_rotation(v.angle,false)
+            end
+        end
+    elseif XrrHosting then
+        local broadcast = now >= next_tick
+        if broadcast then next_tick=now+50 end
+        for sender,req in pairs(awaiting) do
+            if now >= req.expires or req.map ~= level.name() or try_launch(req.id,req.args,sender) ~= "wait" then
+                awaiting[sender]=nil
+            end
+        end
+        for id,lease in pairs(leases) do
+            local obj=chassis(id,lease)
+            if (lease.expires and now>lease.expires) or (not obj and not alife_object(id)) then give_up(id)
+            elseif obj then
+                if lease.pilot ~= "host" then remote_step(id,lease,obj,now) end
+                local f = lease.state
+                if broadcast and f then
+                    local pos, v = obj:position(), f.vel
+                    local args = string.format("%d|%.3f|%.3f|%.3f|%.4f|%.4f|%.4f|%.3f|%.3f|%.3f|%.3f|%.3f|%.3f",
+                        id,pos.x,pos.y,pos.z, f.pitch,-(f.yaw % (2*math.pi)),f.roll,
+                        v.x,v.y,v.z, f.applied_ax or 0,f.applied_ay or 0,f.applied_az or 0)
+                    xrr_script_event.send("anthology:fpv_pose",nil,args)
+                end
+            end
+        end
+    elseif not XrrSessionActive then
+        if next(views) then views={} end
+        if next(awaiting) then awaiting={} end
+        for id in pairs(leases) do give_up(id) end
+    end
+end
+function on_game_start()
+    xrr_use_intent.register("anthology:fpv_launch",launch)
+    xrr_use_intent.register("anthology:fpv_drive",receive_drive)
+    xrr_use_intent.register("anthology:fpv_payload",payload_for)
+    xrr_use_intent.register("anthology:fpv_release",function(id,_,_,sender)
+        if leases[id] and leases[id].pilot==sender then give_up(id) end
+    end)
+    xrr_script_event.register("anthology:fpv_ready",ready)
+    xrr_script_event.register("anthology:fpv_pose",observe)
+    xrr_script_event.register("anthology:fpv_fired",function(arg,sender)
+        if XrrPeering and sender=="host" then fpvd_fpv.xrr_peer_fired(tonumber(arg)) end
+    end)
+    xrr_script_event.register("anthology:fpv_end",function(arg,sender)
+        local id=tonumber(arg)
+        if id and sender=="host" then views[id]=nil end
+    end)
+    RegisterScriptCallback("actor_on_update",update)
+end

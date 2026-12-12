@@ -1,0 +1,5 @@
+; The weapon addon also ships its deathmatch dispatcher in the shared MO2 profile.
+; Its normal character callbacks already register in an ALife co-op session.
+[anthology_arena_weapon_ui]
+from_1 = "if not ui_mcm or not ui_mcm.key_hold then return end"
+to_1 = "if type(rawget(_G, 'arena_hud_visible')) ~= 'function' or not ui_mcm or not ui_mcm.key_hold then return end"

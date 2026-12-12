@@ -1,0 +1,468 @@
+#include "stdafx.h"
+#include <random>
+#include <algorithm>
+#pragma hdrstop
+
+#include "level.h"
+#include "level_sounds.h"
+#include "ai_space.h"
+#include "../xrServerEntities/script_engine.h"
+#include "xrRazom/bridge/xrr_bridge_core.h"  // xrRazom
+
+// { volume_mult = number } from a sound hook's return; 1.0 (vanilla) when nil, not a table, or not a number
+static float ambient_hook_volume_mult(const ::luabind::object& output)
+{
+	if (output && output.type() == LUA_TTABLE)
+	{
+		auto volume_mult_obj = output["volume_mult"];
+		if (volume_mult_obj.type() == LUA_TNUMBER)
+			return ::luabind::object_cast<float>(volume_mult_obj);
+	}
+	return 1.0f;
+}
+
+//-----------------------------------------------------------------------------
+// static level sounds
+//-----------------------------------------------------------------------------
+void SStaticSound::Load(IReader& F)
+{
+	R_ASSERT(F.find_chunk(0));
+	xr_string wav_name;
+	F.r_stringZ(wav_name);
+	m_Source.create(wav_name.c_str(), st_Effect, sg_SourceType);
+	F.r_fvector3(m_Position);
+	m_Volume = F.r_float();
+	m_Freq = F.r_float();
+	m_ActiveTime.x = F.r_u32();
+	m_ActiveTime.y = F.r_u32();
+	m_PlayTime.x = F.r_u32();
+	m_PlayTime.y = F.r_u32();
+	m_PauseTime.x = F.r_u32();
+	m_PauseTime.y = F.r_u32();
+	m_NextTime = 0;
+	m_StopTime = 0;
+}
+
+void SStaticSound::Update(u32 game_time, u32 global_time)
+{
+	if ((0 == m_ActiveTime.x) && (0 == m_ActiveTime.y) || ((int(game_time) >= m_ActiveTime.x) && (int(game_time) <
+		m_ActiveTime.y)))
+	{
+		if (0 == m_Source._feedback())
+		{
+			// Static level sounds are occluded again by the emitter, so keep the
+			// authored level volume here to avoid double attenuation.
+			const float vol = m_Volume;
+
+			if ((0 == m_PauseTime.x) && (0 == m_PauseTime.y))
+			{
+				m_Source.play_at_pos(0, m_Position, sm_Looped);
+				m_Source.set_volume(vol);
+				m_Source.set_frequency(m_Freq);
+				m_StopTime = 0xFFFFFFFF;
+			}
+			else
+			{
+				if (global_time >= m_NextTime)
+				{
+					bool bFullPlay = (0 == m_PlayTime.x) && (0 == m_PlayTime.y);
+					m_Source.play_at_pos(0, m_Position, bFullPlay ? 0 : sm_Looped);
+					m_Source.set_volume(vol);
+					m_Source.set_frequency(m_Freq);
+					if (bFullPlay)
+					{
+						m_StopTime = 0xFFFFFFFF;
+						m_NextTime = global_time + iFloor(m_Source.get_length_sec() * 1000.0f) + Random.randI(
+							m_PauseTime.x, m_PauseTime.y);
+					}
+					else
+					{
+						m_StopTime = bFullPlay ? 0 : global_time + Random.randI(m_PlayTime.x, m_PlayTime.y);
+						m_NextTime = m_StopTime + Random.randI(m_PauseTime.x, m_PauseTime.y);
+					}
+				}
+			}
+		}
+		else
+		{
+			if (Device.dwTimeGlobal >= m_StopTime)
+				m_Source.stop_deffered();
+		}
+	}
+	else
+	{
+		if (0 != m_Source._feedback())
+			m_Source.stop_deffered();
+	}
+}
+
+//-----------------------------------------------------------------------------
+// music tracks
+//-----------------------------------------------------------------------------
+void SMusicTrack::Load(LPCSTR fn, LPCSTR params)
+{
+#ifdef DEBUG
+	m_DbgName			= fn;
+#endif
+	m_SourceStereo.create(fn, st_Music, sg_Undefined);
+
+	// parse params
+	int cnt = _GetItemCount(params);
+	VERIFY(cnt==5);
+	m_ActiveTime.set(0, 0);
+	m_PauseTime.set(0, 0);
+	m_Volume = 1.f;
+	sscanf(params, "%d,%d,%f,%d,%d", &m_ActiveTime.x, &m_ActiveTime.y, &m_Volume, &m_PauseTime.x, &m_PauseTime.y);
+
+	if (m_PauseTime.x == m_PauseTime.y)
+		++m_PauseTime.y;
+
+	m_ActiveTime.mul(60 * 60 * 1000); // convert hour to ms
+	m_PauseTime.mul(1000); // convert sec to ms
+}
+
+BOOL SMusicTrack::in(u32 game_time)
+{
+	// game_time -ms 
+	if (m_ActiveTime.x == 0 && m_ActiveTime.y)
+		return TRUE;
+
+	bool b_cross_midnight = (m_ActiveTime.y < m_ActiveTime.x);
+	BOOL res = FALSE;
+
+	if (!b_cross_midnight)
+	{
+		res = ((int(game_time) >= m_ActiveTime.x) && (int(game_time) < m_ActiveTime.y));
+	}
+	else
+	{
+		res = ((int(game_time) >= m_ActiveTime.x) || (int(game_time) <= m_ActiveTime.y));
+	}
+	return res;
+}
+
+void SMusicTrack::Play(u32 start_offset_ms)
+{
+	m_SourceStereo.play_at_pos(0, Fvector().set(0.0f, 0.0f, 0.0f), sm_Intro);
+	if (start_offset_ms && m_SourceStereo._feedback())
+		m_SourceStereo._feedback()->set_start_offset(start_offset_ms / 1000.f);
+
+	// Level-music hook: volume-only (a skip would make the manager re-select every frame); absent global = vanilla
+	float music_volume_mult = 1.0f;
+	::luabind::functor<::luabind::object> music_funct;
+	if (ai().script_engine().functor("_G.COnLevelMusic", music_funct))
+	{
+		LPCSTR music_file = m_SourceStereo._handle() ? m_SourceStereo._handle()->file_name() : "";
+		music_volume_mult = ambient_hook_volume_mult(music_funct(music_file));
+	}
+	SetVolume(music_volume_mult);
+}
+
+BOOL SMusicTrack::IsPlaying()
+{
+	BOOL ret = (NULL != m_SourceStereo._feedback());
+	return ret;
+}
+
+void SMusicTrack::SetVolume(float volume)
+{
+	m_SourceStereo.set_volume(volume * m_Volume);
+}
+
+void SMusicTrack::Stop()
+{
+	m_SourceStereo.stop_deffered();
+}
+
+LPCSTR SMusicTrack::FileName()
+{
+	return m_SourceStereo._handle() ? m_SourceStereo._handle()->file_name() : "";
+}
+
+u32 SMusicTrack::LengthMs()
+{
+	return iFloor(m_SourceStereo.get_length_sec() * 1000.f);
+}
+
+u32 SMusicTrack::PlayTimeMs()
+{
+	CSound_emitter* E = m_SourceStereo._feedback();
+	return E ? E->play_time() : 0;
+}
+
+//-----------------------------------------------------------------------------
+// level sound manager
+//-----------------------------------------------------------------------------
+// Process-wide, so a fresh level's first track never repeats the last serial seen.
+static u32 s_MusicPlaySerial = 0;
+
+CLevelSoundManager::CLevelSoundManager()
+{
+	m_CurrentTrack = 0;
+	m_NextTrackTime = 0;
+	m_PlayingFile[0] = 0;
+	m_PlayingElapsedMs = 0;
+	m_PlayingSerial = 0;
+	m_QueuedFile[0] = 0;
+	m_QueuedOffsetMs = 0;
+	m_HasQueued = false;
+}
+
+void CLevelSoundManager::PublishPlaying(SMusicTrack* T)
+{
+	xrCriticalSectionGuard guard(&m_HostMusicLock);
+	if (T)
+	{
+		xr_strcpy(m_PlayingFile, T->FileName());
+		m_PlayingElapsedMs = 0;
+		m_PlayingSerial = ++s_MusicPlaySerial;
+	}
+	else
+		m_PlayingFile[0] = 0;
+}
+
+bool CLevelSoundManager::PlayingTrack(string_path& file, u32& elapsed_ms, u32& serial)
+{
+	xrCriticalSectionGuard guard(&m_HostMusicLock);
+	if (!m_PlayingFile[0])
+		return false;
+	xr_strcpy(file, m_PlayingFile);
+	elapsed_ms = m_PlayingElapsedMs;
+	serial = m_PlayingSerial;
+	return true;
+}
+
+void CLevelSoundManager::QueueHostTrack(LPCSTR file, u32 offset_ms)
+{
+	xrCriticalSectionGuard guard(&m_HostMusicLock);
+	xr_strcpy(m_QueuedFile, file);
+	m_QueuedOffsetMs = offset_ms;
+	m_HasQueued = true;
+}
+
+void CLevelSoundManager::PlayHostTrack(LPCSTR file, u32 offset_ms)
+{
+	int idx = -1;
+	for (u32 k = 0; k < m_MusicTracks.size(); ++k)
+	{
+		if (!xr_strcmp(m_MusicTracks[k].FileName(), file))
+		{
+			idx = int(k);
+			break;
+		}
+	}
+	if (idx < 0)
+	{
+		Msg("! [xrRazom][music] host track '%s' is not in this level's music", file);
+		return;
+	}
+
+	SMusicTrack& T = m_MusicTracks[idx];
+	// A late resend of the track already started from its beginning: keep it.
+	if (offset_ms && idx == m_CurrentTrack && T.IsPlaying())
+	{
+		Msg("[xrRazom][music] peer: '%s' +%ums already playing — kept", file, offset_ms);
+		return;
+	}
+	if (offset_ms >= T.LengthMs())
+	{
+		Msg("[xrRazom][music] peer: '%s' +%ums is past its %ums end — not followed", file, offset_ms, T.LengthMs());
+		return;
+	}
+
+	if (m_CurrentTrack >= 0 && m_CurrentTrack != idx)
+		m_MusicTracks[m_CurrentTrack].Stop();
+	m_CurrentTrack = idx;
+	T.Play(offset_ms);
+	Msg("[xrRazom][music] peer: following '%s' +%ums", file, offset_ms);
+}
+
+void CLevelSoundManager::Load()
+{
+	// static level sounds
+	VERIFY(m_StaticSounds.empty());
+	string_path fn;
+	if (FS.exist(fn, "$level$", "level.snd_static"))
+	{
+		IReader* F = FS.r_open(fn);
+		u32 chunk = 0;
+		for (IReader* OBJ = F->open_chunk_iterator(chunk); OBJ; OBJ = F->open_chunk_iterator(chunk, OBJ))
+		{
+			m_StaticSounds.push_back(SStaticSound());
+			m_StaticSounds.back().Load(*OBJ);
+		}
+		FS.r_close(F);
+	}
+
+	// music
+	m_CurrentTrack = -1;
+
+	CInifile& gameLtx = *pGameIni;
+
+	if (gameLtx.section_exist(Level().name()))
+	{
+		if (gameLtx.line_exist(Level().name(), "music_tracks"))
+		{
+			LPCSTR music_sect = gameLtx.r_string(Level().name(), "music_tracks");
+			if (music_sect && music_sect[0])
+			{	
+#ifdef DEBUG
+				Msg("- Loading music tracks from '%s'...",music_sect);
+#endif // #ifdef DEBUG
+				CInifile::Sect& S = gameLtx.r_section(music_sect);
+				std::random_device rd;
+				std::mt19937 g(rd());
+
+				// copy data and shuffle
+				CInifile::Items items = S.Data;
+				std::shuffle(items.begin(), items.end(), g);
+
+				m_MusicTracks.reserve(items.size());
+				for (const auto& entry : items)
+				{
+					m_MusicTracks.emplace_back();
+					m_MusicTracks.back().Load(*entry.first, *entry.second);
+				}
+			}
+		}
+	}
+}
+
+void CLevelSoundManager::Unload()
+{
+	// static sounds
+	m_StaticSounds.clear();
+	// music
+	m_MusicTracks.clear();
+	m_PlayedMusicIndices.clear();
+	xrCriticalSectionGuard guard(&m_HostMusicLock);
+	m_PlayingFile[0] = 0;
+	m_HasQueued = false;
+}
+
+void CLevelSoundManager::Update()
+{
+	PROF_EVENT("CLevelSoundManager::Update", PROF_CAT(Audio));
+	if (Device.Paused()) return;
+	if (Device.dwPrecacheFrame != 0) return;
+	// static sounds
+	u32 game_time = Level().GetGameDayTimeMS();
+	u32 engine_time = Device.dwTimeGlobal;
+
+	for (u32 k = 0; k < m_StaticSounds.size(); ++k)
+	{
+		SStaticSound& s = m_StaticSounds[k];
+		s.Update(game_time, engine_time);
+	}
+
+	// music track
+	// xrRazom: a peer plays the host's track and has none to skip to
+	const bool skip_music = m_SkipMusicTrack.exchange(false, std::memory_order_relaxed) && !xrr_is_peer_session();
+	if (!m_MusicTracks.empty())
+	{
+		const int skipped_track = skip_music ? m_CurrentTrack : -1;
+		if (skip_music)
+		{
+			if (m_CurrentTrack >= 0)
+			{
+				m_MusicTracks[m_CurrentTrack].Stop();
+				PublishPlaying(nullptr);
+			}
+			m_CurrentTrack = -1;
+			m_NextTrackTime = 0;
+		}
+
+		if (xrr_is_peer_session())
+		{
+			string_path file;
+			u32 offset_ms = 0;
+			bool queued;
+			{
+				xrCriticalSectionGuard guard(&m_HostMusicLock);
+				queued = m_HasQueued;
+				m_HasQueued = false;
+				xr_strcpy(file, m_QueuedFile);
+				offset_ms = m_QueuedOffsetMs;
+			}
+			if (queued)
+				PlayHostTrack(file, offset_ms);
+		}
+		else if (m_CurrentTrack < 0 && engine_time > m_NextTrackTime)
+		{
+			U32Vec indices;
+			for (u32 k = 0; k < m_MusicTracks.size(); k++)
+			{
+				// Msg("Checking track %d", k);
+				SMusicTrack& T = m_MusicTracks[k];
+				if (T.IsPlaying()) {
+					T.Stop();
+					// Msg("Stopping track %d", k);
+				}
+				if ((T.in(game_time) && m_PlayedMusicIndices.empty()) || 
+					(T.in(game_time) && !(std::find(m_PlayedMusicIndices.begin(), m_PlayedMusicIndices.end(), k) != m_PlayedMusicIndices.end()))) {
+					indices.push_back(k);
+					// Msg("Pushing track %d", k);
+					/*
+									if ((0==T.m_ActiveTime.x) && (0==T.m_ActiveTime.y)||
+										((int(game_time)>=T.m_ActiveTime.x)&&(int(game_time)<T.m_ActiveTime.y)))
+										indices.push_back	(k);
+					*/
+				}
+			}
+			// A manual skip starts a new playlist cycle immediately when needed.
+			if (skip_music && indices.empty())
+			{
+				m_PlayedMusicIndices.clear();
+				for (u32 k = 0; k < m_MusicTracks.size(); ++k)
+					if (int(k) != skipped_track && m_MusicTracks[k].in(game_time))
+						indices.push_back(k);
+				if (indices.empty() && skipped_track >= 0 && m_MusicTracks[skipped_track].in(game_time))
+					indices.push_back(skipped_track);
+			}
+
+			if (!indices.empty())
+			{
+				//u32 idx = Random.randI(indices.size());
+				u32 idx = 0;
+				m_CurrentTrack = indices[idx];
+				SMusicTrack& T = m_MusicTracks[m_CurrentTrack];
+				T.Play();
+				PublishPlaying(&T);
+				m_PlayedMusicIndices.push_back(indices[idx]);
+				// Msg("Starting track %d", indices[idx]);
+#ifdef DEBUG
+				Log				("- Play music track:",T.m_DbgName.c_str());
+#endif
+			}
+			else
+			{
+				// Msg("m_PlayedMusicIndices.size %d", m_PlayedMusicIndices.size());
+				m_PlayedMusicIndices.clear();
+				std::random_device rd;
+				std::mt19937 g(rd());
+				std::shuffle(m_MusicTracks.begin(), m_MusicTracks.end(), g);
+				// Msg("Refreshing tracks");
+				m_NextTrackTime = engine_time + 10000; // next check after 10 sec
+			}
+		}
+
+		if (m_CurrentTrack >= 0)
+		{
+			SMusicTrack& T = m_MusicTracks[m_CurrentTrack];
+			if (!T.IsPlaying())
+			{
+				m_CurrentTrack = -1;
+				m_NextTrackTime = engine_time;
+				PublishPlaying(nullptr);
+
+				if (!((0 == T.m_PauseTime.x) && (0 == T.m_PauseTime.y)))
+					m_NextTrackTime += Random.randI(T.m_PauseTime.x, T.m_PauseTime.y);
+			}
+			else if (xrr_is_host_session())
+			{
+				xrCriticalSectionGuard guard(&m_HostMusicLock);
+				m_PlayingElapsedMs = T.PlayTimeMs();
+			}
+		}
+	}
+}

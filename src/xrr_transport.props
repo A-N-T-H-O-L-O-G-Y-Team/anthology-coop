@@ -1,0 +1,12 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <XrrSteamDefines>STEAMNETWORKINGSOCKETS_STEAMAPI;STEAMNETWORKINGSOCKETS_STANDALONELIB</XrrSteamDefines>
+    <XrrSteamImport>steam_api64.lib;</XrrSteamImport>
+    <XrrNetworkHeaders>$(SolutionDir)..\3rd party\gns\include</XrrNetworkHeaders>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(XrrLanOnly)'=='true'">
+    <XrrSteamDefines>XRR_LAN_ONLY</XrrSteamDefines>
+    <XrrSteamImport></XrrSteamImport>
+    <XrrNetworkHeaders>$(SolutionDir)..\_gns-src\include</XrrNetworkHeaders>
+  </PropertyGroup>
+</Project>

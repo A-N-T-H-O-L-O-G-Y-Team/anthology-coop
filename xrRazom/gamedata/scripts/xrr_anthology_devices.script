@@ -1,0 +1,116 @@
+local box_key = "xrr_anthology_r1_box"
+local function owned_item(id, sender)
+    local avatar = xrr_use_intent.requester_avatar(sender)
+    local item = level.object_by_id(id)
+    local parent = item and item:parent()
+    if avatar and avatar:alive() and parent and parent:id() == avatar:id() then
+        return item, avatar
+    end
+end
+
+local function frequency(value)
+    local n = tonumber(value)
+    if n and n >= 1 and n <= 999 and n == math.floor(n) then return n end
+end
+
+function plant(item, channel)
+    xrr_use_intent.request{verb="anthology:rf_plant", obj_id=item:id(), args=tostring(channel)}
+    return true
+end
+
+function trigger(radio, channel)
+    xrr_use_intent.request{verb="anthology:rf_trigger", obj_id=radio:id(), args=tostring(channel)}
+end
+
+local function plant_for(id, _, arg, sender)
+    local item, avatar = owned_item(id, sender)
+    local channel = frequency(arg)
+    if not item or not channel then return end
+    if anthology_rce.xrr_place_from_peer(item, avatar, channel) then
+        xrr_script_event.send("anthology:rf_placed", sender, tostring(channel))
+    end
+end
+
+local function trigger_for(id, _, arg, sender)
+    local radio = owned_item(id, sender)
+    local channel = frequency(arg)
+    if not radio or radio:section() ~= "detector_radio" or not channel then return end
+    if radio:condition() < radio:power_critical() then return end
+    if anthology_rce.xrr_trigger_channel(channel) then
+        xrr_script_event.send("anthology:rf_signal", sender)
+    end
+end
+
+-- A peer's platform needs the same host-owned box and the same two modules after reconnect.
+function peer_box(state, platform)
+    local obj = r1rd_inventory.resolve(state.box)
+    if obj then return obj end
+    if not r1rd_inventory.actor_has(platform) then return end
+    local function resolve(id)
+        local box_id = se_load_var(id, nil, box_key)
+        local box = box_id and level.object_by_id(box_id)
+        if box and box:section() == "hidden_box" then return box end
+    end
+    obj = resolve(platform:id())
+    if obj then
+        state.box = r1rd_inventory.ref(obj)
+        state.box_level = level.name()
+        if not state.initialized then state.initialized, state.autofit = true, true end
+        return obj
+    end
+    if not xrr_use_intent.is_inflight("anthology:r1_box", platform:id()) then
+        xrr_use_intent.request{verb="anthology:r1_box", obj_id=platform:id(), resolve=resolve}
+    end
+end
+
+local function box_for(id, _, arg, sender)
+    local platform, avatar = owned_item(id, sender)
+    local def = platform and r1rd_logic.items[platform:section()]
+    if not def or (def.kind ~= "platform" and def.kind ~= "station") then return end
+    local uid = r1rd_bind.uid(platform)
+    local state = uid and r1rd_state.get(uid)
+    if not state then return end
+    local se = r1rd_inventory.server(state.box)
+    if not se then
+        se = alife_create("hidden_box", avatar:position(), avatar:level_vertex_id(), avatar:game_vertex_id())
+        if not se then return end
+        state.box = {id=se.id, name=se:name()}
+        state.box_level = level.name()
+    end
+    alife():set_switch_online(se.id,true)
+    alife():set_switch_offline(se.id,false)
+    if def.kind == "platform" then
+        -- defaults() must finish before the client observes the link.
+        local function finish()
+            local current = level.object_by_id(id)
+            if not current or r1rd_bind.uid(current) ~= uid then return true end
+            if not r1rd_inventory.defaults(state,current) then return false end
+            xrr_use_intent.host_bridge(id,box_key,state.box.id)
+            return true
+        end
+        if not finish() then
+            local deadline = time_global() + 10000
+            CreateTimeEvent("xrr_r1_init",tostring(id),0.2,function()
+                return time_global() >= deadline or finish()
+            end)
+        end
+    else
+        xrr_use_intent.host_bridge(id,box_key,se.id)
+    end
+end
+
+function on_game_start()
+    xrr_use_intent.register("anthology:rf_plant", plant_for)
+    xrr_use_intent.register("anthology:rf_trigger", trigger_for)
+    xrr_use_intent.register("anthology:r1_box", box_for)
+    xrr_script_event.register("anthology:rf_signal",function(_, sender)
+        if XrrPeering and sender == "host" then anthology_rce.xrr_ack_signal() end
+    end)
+    xrr_script_event.register("anthology:rf_placed",function(arg, sender)
+        if not XrrPeering or sender ~= "host" or not frequency(arg) then return end
+        if hide_hud_inventory then hide_hud_inventory() end
+        if actor_menu and actor_menu.set_msg then
+            actor_menu.set_msg(1,game.translate_string("st_plant_explosive_remote_freq").." "..arg.." MHz",4)
+        end
+    end)
+end

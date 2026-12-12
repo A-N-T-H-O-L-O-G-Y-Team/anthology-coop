@@ -1,0 +1,96 @@
+# The base Anomaly regression pass: host + peer, without the GAMMA-only tests.
+#   .\test.ps1 -Suite base_pass -Peer
+# Each world keeps the save its tests were written against.
+save 29
+peer_emission_managers
+smoke
+deferred_deadlines
+peer_release_and_patch_guards
+despawn_request
+item_possession
+gift_right_after_create
+upstream_2026_10_11
+code_hygiene
+avatar_state_identity
+avatar_weapon_slot
+is_enemy_peer_identity
+activatables_wraps
+campfire_matches
+lua_cpp_batch1
+lua_cpp_batch2
+peer_save_load
+pstor_caps
+quest_reward_fixes
+task_callback_throw
+arena_capture_throw
+peer_client_patch_slots
+world_actions_fixes
+session_rules
+net_dispatch_fixes
+poller_send_failure
+peer_leaves
+---
+save test_place
+corpse_gates
+creature_mirror_fixes
+item_sync_gaps
+put_sell_put_back
+# After put_sell_put_back: each routed drop spends one budgeted InvRemove no-op line it compares.
+drop_refused_by_host
+drop_routed
+mirror_lifecycle
+npc_state_edges
+heli_mirror
+squad_rows
+creation_row_park
+squad_row_park
+ground_spawn_park
+creature_child_park
+world_object_park
+grenade_claim_wait
+squad_task_giver
+task_shadow
+downed_player_targeting
+rescuer_downed_mid_hold
+gamma_gift_after_create
+switch_kill_refused
+script_kill_refused
+create_gate_peer_role
+artifact_pos_chunks
+corpse_join
+host_ends
+---
+# Right after host_ends: its "joined" tip needs the peer on a fresh connection.
+save test_place
+level_transition
+---
+save 29
+save_load_cut
+stash_parked_add_world_end
+role_marks_after_save_load
+player_record
+---
+save 29
+refused_change_level
+---
+save 29
+session_reentry
+---
+save 29
+hello_during_load
+---
+save test_place
+host_solo_transition
+---
+# Last in its world: it changes level twice.
+save test_place
+peer_transition_latch
+---
+# Alone in its world: the peer ends its own session in it.
+save 29
+lua_role_vocabulary
+---
+# Last of the pass: the host logs each refusal once per connection, so a later
+# test's stray refusal would go unseen.
+save 29
+forged_sender

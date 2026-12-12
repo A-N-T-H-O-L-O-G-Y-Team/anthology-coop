@@ -1,0 +1,566 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="14.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="ProfiledDX11|x64">
+      <Configuration>ProfiledDX11</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release-AVX|x64">
+      <Configuration>Release-AVX</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="VerifiedDX11|x64">
+      <Configuration>VerifiedDX11</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Verified|x64">
+      <Configuration>Verified</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{A7B3C4D5-E6F7-4890-ABCD-EF1234567890}</ProjectGuid>
+    <RootNamespace>xrRazom</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <PreferredToolArchitecture>x64</PreferredToolArchitecture>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ProfiledDX11|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+    <WholeProgramOptimization>false</WholeProgramOptimization>
+    <PreferredToolArchitecture>x64</PreferredToolArchitecture>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='VerifiedDX11|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <UseOfMfc>false</UseOfMfc>
+    <CharacterSet>MultiByte</CharacterSet>
+    <WholeProgramOptimization>false</WholeProgramOptimization>
+    <PreferredToolArchitecture>x64</PreferredToolArchitecture>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Verified|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <UseOfMfc>false</UseOfMfc>
+    <CharacterSet>MultiByte</CharacterSet>
+    <WholeProgramOptimization>false</WholeProgramOptimization>
+    <PreferredToolArchitecture>x64</PreferredToolArchitecture>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release-AVX|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <PreferredToolArchitecture>x64</PreferredToolArchitecture>
+  </PropertyGroup>
+  <Import Project="$(SolutionDir)xrr_transport.props" />
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(VCTargetsPath)Microsoft.CPP.UpgradeFromVC71.props" />
+    <Import Project="$(SolutionDir)Common.props" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='ProfiledDX11|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(VCTargetsPath)Microsoft.CPP.UpgradeFromVC71.props" />
+    <Import Project="$(SolutionDir)Common.props" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='VerifiedDX11|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(VCTargetsPath)Microsoft.CPP.UpgradeFromVC71.props" />
+    <Import Project="$(SolutionDir)Common.props" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Verified|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(VCTargetsPath)Microsoft.CPP.UpgradeFromVC71.props" />
+    <Import Project="$(SolutionDir)Common.props" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Release-AVX|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(VCTargetsPath)Microsoft.CPP.UpgradeFromVC71.props" />
+    <Import Project="$(SolutionDir)Common.props" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <_ProjectFileVersion>12.0.30501.0</_ProjectFileVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <LinkIncremental>false</LinkIncremental>
+    <OutDir>$(xrGameDir)bin_dbg\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(xrIntDir)$(ProjectName)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ProfiledDX11|x64'">
+    <LinkIncremental>false</LinkIncremental>
+    <OutDir>$(xrGameDir)bin_dbg\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(xrIntDir)$(ProjectName)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='VerifiedDX11|x64'">
+    <LinkIncremental>false</LinkIncremental>
+    <OutDir>$(xrGameDir)bin_dbg\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(xrIntDir)$(ProjectName)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Verified|x64'">
+    <LinkIncremental>false</LinkIncremental>
+    <OutDir>$(xrGameDir)bin_dbg\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(xrIntDir)$(ProjectName)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release-AVX|x64'">
+    <LinkIncremental>false</LinkIncremental>
+    <OutDir>$(xrGameDir)bin_dbg\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(xrIntDir)$(ProjectName)\</IntDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Midl>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MkTypLibCompatible>true</MkTypLibCompatible>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <TypeLibraryName>$(OutDir)$(TargetName).tlb</TypeLibraryName>
+    </Midl>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(XrrNetworkHeaders);..;$(SolutionDir);$(SolutionDir)xrCore;$(SolutionDir)xrServerEntities;$(SolutionDir)xrNetServer;$(SolutionDir)3rd party\luajit-2\src\;$(SolutionDir)3rd party\luabind\;$(xrSdkDir)include;$(SolutionDir)3rd party\CxImage;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>$(XrrSteamDefines);XRGAME_EXPORTS;NDEBUG;WIN32;_WINDOWS;_SECURE_SCL=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <EnableEnhancedInstructionSet>NotSet</EnableEnhancedInstructionSet>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <UndefinePreprocessorDefinitions>USE_LUAJIT_ONE</UndefinePreprocessorDefinitions>
+      <ExceptionHandling>false</ExceptionHandling>
+      <Optimization>MaxSpeed</Optimization>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <OmitFramePointers>true</OmitFramePointers>
+      <EnableFiberSafeOptimizations>true</EnableFiberSafeOptimizations>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <StringPooling>true</StringPooling>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <WholeProgramOptimization>true</WholeProgramOptimization>
+      <AdditionalOptions>/Ob3 %(AdditionalOptions)</AdditionalOptions>
+      <InlineFunctionExpansion>Default</InlineFunctionExpansion>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+    </ClCompile>
+    <ResourceCompile>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <Culture>0x0409</Culture>
+    </ResourceCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='ProfiledDX11|x64'">
+    <Midl>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MkTypLibCompatible>true</MkTypLibCompatible>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <TypeLibraryName>$(OutDir)$(TargetName).tlb</TypeLibraryName>
+    </Midl>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(XrrNetworkHeaders);..;$(SolutionDir);$(SolutionDir)xrCore;$(SolutionDir)xrServerEntities;$(SolutionDir)xrNetServer;$(SolutionDir)3rd party\luajit-2\src\;$(SolutionDir)3rd party\luabind\;$(xrSdkDir)include;$(SolutionDir)3rd party\CxImage;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>$(XrrSteamDefines);XRCORE_PROFILER;XRGAME_EXPORTS;NDEBUG;WIN32;_WINDOWS;_SECURE_SCL=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <EnableEnhancedInstructionSet>NotSet</EnableEnhancedInstructionSet>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <UndefinePreprocessorDefinitions>USE_LUAJIT_ONE</UndefinePreprocessorDefinitions>
+      <ExceptionHandling>false</ExceptionHandling>
+      <Optimization>MaxSpeed</Optimization>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <OmitFramePointers>true</OmitFramePointers>
+      <EnableFiberSafeOptimizations>true</EnableFiberSafeOptimizations>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <StringPooling>true</StringPooling>
+      <FunctionLevelLinking>false</FunctionLevelLinking>
+      <WholeProgramOptimization>false</WholeProgramOptimization>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+    </ClCompile>
+    <ResourceCompile>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <Culture>0x0409</Culture>
+    </ResourceCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='VerifiedDX11|x64'">
+    <Midl>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MkTypLibCompatible>true</MkTypLibCompatible>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <TypeLibraryName>$(OutDir)$(TargetName).tlb</TypeLibraryName>
+    </Midl>
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <InlineFunctionExpansion>Disabled</InlineFunctionExpansion>
+      <IntrinsicFunctions>false</IntrinsicFunctions>
+      <FavorSizeOrSpeed>Neither</FavorSizeOrSpeed>
+      <OmitFramePointers>false</OmitFramePointers>
+      <EnableFiberSafeOptimizations>false</EnableFiberSafeOptimizations>
+      <WholeProgramOptimization>false</WholeProgramOptimization>
+      <AdditionalIncludeDirectories>$(XrrNetworkHeaders);..;$(SolutionDir);$(SolutionDir)xrCore;$(SolutionDir)xrServerEntities;$(SolutionDir)xrNetServer;$(SolutionDir)3rd party\luajit-2\src\;$(SolutionDir)3rd party\luabind\;$(xrSdkDir)include;$(SolutionDir)3rd party\CxImage;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>$(XrrSteamDefines);USE_VERIFY_IN_RELEASE;XRGAME_EXPORTS;NDEBUG;WIN32;_WINDOWS;_SECURE_SCL=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <EnableEnhancedInstructionSet>NotSet</EnableEnhancedInstructionSet>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <DebugInformationFormat>EditAndContinue</DebugInformationFormat>
+      <UndefinePreprocessorDefinitions>USE_LUAJIT_ONE</UndefinePreprocessorDefinitions>
+      <BufferSecurityCheck>true</BufferSecurityCheck>
+      <WarningLevel>Level4</WarningLevel>
+      <RemoveUnreferencedCodeData>false</RemoveUnreferencedCodeData>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <ExceptionHandling>false</ExceptionHandling>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+    </ClCompile>
+    <ResourceCompile>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <Culture>0x0409</Culture>
+    </ResourceCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Verified|x64'">
+    <Midl>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MkTypLibCompatible>true</MkTypLibCompatible>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <TypeLibraryName>$(OutDir)$(TargetName).tlb</TypeLibraryName>
+    </Midl>
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <InlineFunctionExpansion>Disabled</InlineFunctionExpansion>
+      <IntrinsicFunctions>false</IntrinsicFunctions>
+      <FavorSizeOrSpeed>Neither</FavorSizeOrSpeed>
+      <OmitFramePointers>false</OmitFramePointers>
+      <EnableFiberSafeOptimizations>false</EnableFiberSafeOptimizations>
+      <WholeProgramOptimization>false</WholeProgramOptimization>
+      <AdditionalIncludeDirectories>$(XrrNetworkHeaders);..;$(SolutionDir);$(SolutionDir)xrCore;$(SolutionDir)xrServerEntities;$(SolutionDir)xrNetServer;$(SolutionDir)3rd party\luajit-2\src\;$(SolutionDir)3rd party\luabind\;$(xrSdkDir)include;$(SolutionDir)3rd party\CxImage;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>$(XrrSteamDefines);USE_VERIFY_IN_RELEASE;XRGAME_EXPORTS;NDEBUG;WIN32;_WINDOWS;_SECURE_SCL=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <EnableEnhancedInstructionSet>NotSet</EnableEnhancedInstructionSet>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <DebugInformationFormat>EditAndContinue</DebugInformationFormat>
+      <UndefinePreprocessorDefinitions>USE_LUAJIT_ONE</UndefinePreprocessorDefinitions>
+      <BufferSecurityCheck>true</BufferSecurityCheck>
+      <WarningLevel>Level4</WarningLevel>
+      <RemoveUnreferencedCodeData>false</RemoveUnreferencedCodeData>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <ExceptionHandling>false</ExceptionHandling>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+    </ClCompile>
+    <ResourceCompile>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <Culture>0x0409</Culture>
+    </ResourceCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release-AVX|x64'">
+    <Midl>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MkTypLibCompatible>true</MkTypLibCompatible>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <TypeLibraryName>$(OutDir)$(TargetName).tlb</TypeLibraryName>
+    </Midl>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(XrrNetworkHeaders);..;$(SolutionDir);$(SolutionDir)xrCore;$(SolutionDir)xrServerEntities;$(SolutionDir)xrNetServer;$(SolutionDir)3rd party\luajit-2\src\;$(SolutionDir)3rd party\luabind\;$(xrSdkDir)include;$(SolutionDir)3rd party\CxImage;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>$(XrrSteamDefines);XRGAME_EXPORTS;NDEBUG;WIN32;_WINDOWS;_SECURE_SCL=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <EnableEnhancedInstructionSet>AdvancedVectorExtensions</EnableEnhancedInstructionSet>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <UndefinePreprocessorDefinitions>USE_LUAJIT_ONE</UndefinePreprocessorDefinitions>
+      <ExceptionHandling>false</ExceptionHandling>
+      <Optimization>MaxSpeed</Optimization>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <OmitFramePointers>true</OmitFramePointers>
+      <EnableFiberSafeOptimizations>true</EnableFiberSafeOptimizations>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <StringPooling>true</StringPooling>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <WholeProgramOptimization>true</WholeProgramOptimization>
+      <AdditionalOptions>/Ob3 %(AdditionalOptions)</AdditionalOptions>
+      <InlineFunctionExpansion>Default</InlineFunctionExpansion>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+    </ClCompile>
+    <ResourceCompile>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <Culture>0x0409</Culture>
+    </ResourceCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <!-- core/ -->
+    <ClInclude Include="core\xrr_buf.h" />
+    <ClCompile Include="core\xrr_console_commands.cpp" />
+    <ClInclude Include="core\xrr_emission_wire.h" />
+    <ClInclude Include="core\xrr_engine_bridge.h" />
+    <ClInclude Include="core\xrr_gns_version.h" />
+    <ClInclude Include="core\xrr_hit_wire.h" />
+    <ClCompile Include="core\xrr_id_space.cpp" />
+    <ClInclude Include="core\xrr_id_space.h" />
+    <ClInclude Include="core\xrr_item_wire.h" />
+    <ClCompile Include="core\xrr_lifetime.cpp" />
+    <ClInclude Include="core\xrr_lifetime.h" />
+    <ClInclude Include="core\xrr_lua_call.h" />
+    <ClInclude Include="core\xrr_roles.h" />
+    <ClInclude Include="core\xrr_section_placement.h" />
+    <ClCompile Include="core\xrr_script_rewrite.cpp" />
+    <ClInclude Include="core\xrr_script_rewrite.h" />
+    <ClCompile Include="core\xrr_settings.cpp" />
+    <ClInclude Include="core\xrr_settings.h" />
+    <!-- bridge/ -->
+    <ClInclude Include="bridge\xrr_bridge_core.h" />
+    <ClInclude Include="bridge\xrr_bridge_creatures.h" />
+    <ClInclude Include="bridge\xrr_bridge_items.h" />
+    <ClInclude Include="bridge\xrr_bridge_player.h" />
+    <ClInclude Include="bridge\xrr_bridge_session.h" />
+    <ClInclude Include="bridge\xrr_bridge_social.h" />
+    <ClInclude Include="bridge\xrr_bridge_vehicles.h" />
+    <ClInclude Include="bridge\xrr_bridge_world.h" />
+    <!-- net/ -->
+    <ClCompile Include="net\xrr_host_clock.cpp" />
+    <ClCompile Include="net\xrr_info_filter.cpp" />
+    <ClCompile Include="net\xrr_net_handshake.cpp" />
+    <ClCompile Include="net\xrr_net_health.cpp" />
+    <ClCompile Include="net\xrr_net_init.cpp" />
+    <ClCompile Include="net\xrr_link.cpp" />
+    <ClCompile Include="net\xrr_net_manager.cpp" />
+    <ClCompile Include="net\xrr_sched_views.cpp" />
+    <ClCompile Include="net\xrr_item_intent_send.cpp" />
+    <ClCompile Include="net\xrr_net_rpc.cpp" />
+    <ClCompile Include="net\xrr_perf_probe.cpp" />
+    <ClCompile Include="net\xrr_phase.cpp" />
+    <ClCompile Include="net\xrr_net_send_level.cpp" />
+    <ClCompile Include="net\xrr_net_level_change.cpp" />
+    <ClCompile Include="net\xrr_rpc_alife.cpp" />
+    <ClCompile Include="net\xrr_rpc_join.cpp" />
+    <ClCompile Include="net\xrr_rpc_npc_hit.cpp" />
+    <ClCompile Include="net\xrr_rpc_monster_ability.cpp" />
+    <ClCompile Include="net\xrr_rpc_player_sync.cpp" />
+    <ClCompile Include="net\xrr_rpc_world.cpp" />
+    <ClCompile Include="net\xrr_time_authority.cpp" />
+    <ClCompile Include="net\xrr_rpc_pda.cpp" />
+    <ClCompile Include="net\xrr_rpc_npc_trade.cpp" />
+    <ClCompile Include="net\xrr_net_script.cpp" />
+    <ClCompile Include="net\xrr_send.cpp" />
+    <ClCompile Include="net\xrr_net_sockets.cpp" />
+    <ClCompile Include="net\xrr_steam.cpp" />
+    <ClCompile Include="net\xrr_transport.cpp" />
+    <ClInclude Include="net\xrr_link.h" />
+    <ClInclude Include="net\xrr_send.h" />
+    <ClInclude Include="net\xrr_item_intent_send.h" />
+    <ClInclude Include="net\xrr_rpc_join.h" />
+    <ClInclude Include="net\xrr_rpc_npc_trade.h" />
+    <ClInclude Include="net\xrr_rpc_pda.h" />
+    <ClInclude Include="net\xrr_rpc_player_sync.h" />
+    <ClInclude Include="net\xrr_rpc_world.h" />
+    <ClInclude Include="net\xrr_rpc_npc_hit.h" />
+    <ClInclude Include="net\xrr_sched_views.h" />
+    <ClInclude Include="net\xrr_time_authority.h" />
+    <ClInclude Include="net\xrr_host_clock.h" />
+    <ClInclude Include="net\xrr_host_transition.h" />
+    <ClInclude Include="net\xrr_net_level_change.h" />
+    <ClInclude Include="net\xrr_world_entry.h" />
+    <ClInclude Include="net\xrr_info_filter.h" />
+    <ClInclude Include="net\xrr_net_handshake.h" />
+    <ClInclude Include="net\xrr_net_health.h" />
+    <ClInclude Include="net\xrr_net_init.h" />
+    <ClInclude Include="net\xrr_steam.h" />
+    <ClInclude Include="net\xrr_transport.h" />
+    <ClInclude Include="net\xrr_net_manager.h" />
+    <ClInclude Include="net\xrr_msg_table.h" />
+    <ClInclude Include="net\xrr_net_rpc.h" />
+    <ClInclude Include="net\xrr_dispatch_ctx.h" />
+    <ClInclude Include="net\xrr_perf_probe.h" />
+    <ClInclude Include="net\xrr_phase.h" />
+    <ClInclude Include="net\xrr_rpc_monster_ability.h" />
+    <ClInclude Include="net\xrr_net_sockets.h" />
+    <ClInclude Include="net\xrr_pending_join.h" />
+    <!-- player/ -->
+    <ClCompile Include="player\xrr_player_manager.cpp" />
+    <ClCompile Include="player\xrr_player_roster.cpp" />
+    <ClCompile Include="player\xrr_avatar_detector.cpp" />
+    <ClCompile Include="player\xrr_avatar_prop.cpp" />
+    <ClCompile Include="player\xrr_peer_avatar.cpp" />
+    <ClCompile Include="player\xrr_phased_gesture.cpp" />
+    <ClCompile Include="player\xrr_player_targeting.cpp" />
+    <ClInclude Include="player\xrr_player_manager.h" />
+    <ClInclude Include="player\xrr_player_roster.h" />
+    <ClInclude Include="player\xrr_peer_avatar.h" />
+    <ClInclude Include="player\xrr_prop.h" />
+    <ClInclude Include="player\xrr_phased_gesture.h" />
+    <!-- ai/ -->
+    <ClCompile Include="ai\xrr_ai_broadcast.cpp" />
+    <ClInclude Include="ai\xrr_ai_broadcast.h" />
+    <ClInclude Include="ai\xrr_ai_flags.h" />
+    <!-- mirror/ -->
+    <ClCompile Include="mirror\xrr_device_torso.cpp" />
+    <ClCompile Include="mirror\xrr_mirror_apply.cpp" />
+    <ClCompile Include="mirror\xrr_mirror_registry.cpp" />
+    <ClCompile Include="mirror\xrr_mirror_spawn.cpp" />
+    <ClCompile Include="mirror\xrr_mirror_stalker.cpp" />
+    <ClCompile Include="mirror\xrr_mirror_torch.cpp" />
+    <ClCompile Include="mirror\xrr_mirror_weapon.cpp" />
+    <ClCompile Include="player\xrr_peer_proxy.cpp" />
+    <ClCompile Include="player\xrr_peer_db.cpp" />
+    <ClCompile Include="player\xrr_pending_restore.cpp" />
+    <ClCompile Include="player\xrr_player_dummy_registry.cpp" />
+    <ClInclude Include="player\xrr_peer_proxy.h" />
+    <ClInclude Include="player\xrr_peer_data.h" />
+    <ClInclude Include="player\xrr_peer_db.h" />
+    <ClInclude Include="player\xrr_pending_restore.h" />
+    <ClInclude Include="player\xrr_player_dummy_registry.h" />
+    <ClInclude Include="mirror\xrr_device_torso.h" />
+    <ClInclude Include="mirror\xrr_mirror_apply.h" />
+    <ClInclude Include="mirror\xrr_mirror_helpers.h" />
+    <ClInclude Include="mirror\xrr_mirror_registry.h" />
+    <!-- player/ (sync) -->
+    <ClCompile Include="player\xrr_player_sync.cpp" />
+    <ClInclude Include="player\xrr_player_sync.h" />
+    <!-- sync/ -->
+    <ClCompile Include="sync\xrr_alife_send.cpp" />
+    <ClCompile Include="sync\xrr_grenade_send.cpp" />
+    <ClCompile Include="sync\xrr_join_sync.cpp" />
+    <ClCompile Include="sync\xrr_online_bulk.cpp" />
+    <ClCompile Include="sync\xrr_container_sync.cpp" />
+    <ClCompile Include="sync\xrr_container_intent.cpp" />
+    <ClCompile Include="sync\xrr_entity_release.cpp" />
+    <ClCompile Include="sync\xrr_item_snapshot.cpp" />
+    <ClCompile Include="sync\xrr_mirror_map.cpp" />
+    <ClCompile Include="sync\xrr_item_facts.cpp" />
+    <ClCompile Include="sync\xrr_item_facts_host.cpp" />
+    <ClCompile Include="sync\xrr_item_facts_peer.cpp" />
+    <ClCompile Include="sync\xrr_item_join.cpp" />
+    <ClCompile Include="sync\xrr_world_objects.cpp" />
+    <ClCompile Include="sync\xrr_zone_state_sync.cpp" />
+    <ClCompile Include="sync\xrr_npc_info_sync.cpp" />
+    <ClCompile Include="sync\xrr_mcm_sync.cpp" />
+    <ClCompile Include="sync\xrr_world_seed.cpp" />
+    <ClCompile Include="sync\xrr_world_rows.cpp" />
+    <ClCompile Include="sync\xrr_host_row.cpp" />
+    <ClCompile Include="sync\xrr_creation_rows.cpp" />
+    <ClCompile Include="sync\xrr_destroyable_sync.cpp" />
+    <ClCompile Include="sync\xrr_heli_sync.cpp" />
+    <ClCompile Include="sync\xrr_mounted_gun_sync.cpp" />
+    <ClCompile Include="sync\xrr_vehicle_sync.cpp" />
+    <ClCompile Include="sync\xrr_level_music_sync.cpp" />
+    <ClCompile Include="sync\xrr_physics_sync.cpp" />
+    <ClCompile Include="sync\xrr_corpse_sync.cpp" />
+    <ClCompile Include="sync\xrr_telekinesis_sync.cpp" />
+    <ClCompile Include="sync\xrr_disguise_sync.cpp" />
+    <ClCompile Include="sync\xrr_peer_report.cpp" />
+    <ClCompile Include="sync\xrr_relation_sync.cpp" />
+    <ClCompile Include="sync\xrr_mutant_loot_sync.cpp" />
+    <ClCompile Include="sync\xrr_npc_use.cpp" />
+    <ClCompile Include="sync\xrr_teleport_sync.cpp" />
+    <ClCompile Include="sync\xrr_alife_teleport.cpp" />
+    <ClCompile Include="sync\xrr_artifact_sync.cpp" />
+    <ClCompile Include="sync\xrr_news_i18n.cpp" />
+    <ClCompile Include="sync\xrr_pda_sync.cpp" />
+    <ClCompile Include="sync\xrr_pda_sterrain.cpp" />
+    <ClCompile Include="sync\xrr_pda_role.cpp" />
+    <ClCompile Include="sync\xrr_pda_stash.cpp" />
+    <ClCompile Include="sync\xrr_squad_sync.cpp" />
+    <ClCompile Include="sync\xrr_squad_rows.cpp" />
+    <ClCompile Include="sync\xrr_peer_pstor.cpp" />
+    <ClCompile Include="sync\xrr_peer_mdata.cpp" />
+    <ClCompile Include="sync\xrr_world_mdata.cpp" />
+    <ClCompile Include="sync\xrr_world_modes.cpp" />
+    <ClCompile Include="sync\xrr_pstor_essentials.cpp" />
+    <ClCompile Include="sync\xrr_pstor_serialize.cpp" />
+    <ClCompile Include="sync\xrr_sound_send.cpp" />
+    <ClCompile Include="sync\xrr_npc_lock.cpp" />
+    <ClCompile Include="sync\xrr_trade_sync.cpp" />
+    <ClCompile Include="sync\xrr_item_se_data.cpp" />
+    <ClCompile Include="sync\xrr_send_to_peer.cpp" />
+    <ClCompile Include="sync\xrr_achievement_sync.cpp" />
+    <ClCompile Include="sync\xrr_route_sync.cpp" />
+    <ClCompile Include="sync\xrr_encyclopedia_sync.cpp" />
+    <ClCompile Include="sync\xrr_map_mark_sync.cpp" />
+    <ClCompile Include="sync\xrr_tag_sync.cpp" />
+    <ClCompile Include="sync\xrr_wounded.cpp" />
+    <ClCompile Include="sync\xrr_wounded_view.cpp" />
+    <ClCompile Include="sync\xrr_chat.cpp" />
+    <ClCompile Include="sync\xrr_rename_sync.cpp" />
+    <ClCompile Include="sync\xrr_possession.cpp" />
+    <ClInclude Include="sync\xrr_achievement_sync.h" />
+    <ClInclude Include="sync\xrr_route_sync.h" />
+    <ClInclude Include="sync\xrr_encyclopedia_sync.h" />
+    <ClInclude Include="sync\xrr_join_sync.h" />
+    <ClInclude Include="sync\xrr_lua_string_list.h" />
+    <ClInclude Include="sync\xrr_online_bulk.h" />
+    <ClInclude Include="sync\xrr_container_sync.h" />
+    <ClInclude Include="sync\xrr_container_intent.h" />
+    <ClInclude Include="sync\xrr_entity_release.h" />
+    <ClInclude Include="sync\xrr_item_snapshot.h" />
+    <ClInclude Include="sync\xrr_mirror_map.h" />
+    <ClInclude Include="sync\xrr_item_facts.h" />
+    <ClInclude Include="sync\xrr_item_facts_host.h" />
+    <ClInclude Include="sync\xrr_item_facts_peer.h" />
+    <ClInclude Include="sync\xrr_item_join.h" />
+    <ClInclude Include="sync\xrr_world_objects.h" />
+    <ClInclude Include="sync\xrr_zone_state_sync.h" />
+    <ClInclude Include="sync\xrr_npc_info_sync.h" />
+    <ClInclude Include="sync\xrr_mcm_sync.h" />
+    <ClInclude Include="sync\xrr_world_seed.h" />
+    <ClInclude Include="sync\xrr_host_row.h" />
+    <ClInclude Include="sync\xrr_creation_rows.h" />
+    <ClInclude Include="sync\xrr_world_rows.h" />
+    <ClInclude Include="sync\xrr_destroyable_sync.h" />
+    <ClInclude Include="sync\xrr_heli_sync.h" />
+    <ClInclude Include="sync\xrr_grenade_send.h" />
+    <ClInclude Include="sync\xrr_mounted_gun_sync.h" />
+    <ClInclude Include="sync\xrr_vehicle_sync.h" />
+    <ClInclude Include="sync\xrr_level_music_sync.h" />
+    <ClInclude Include="sync\xrr_physics_sync.h" />
+    <ClInclude Include="sync\xrr_corpse_sync.h" />
+    <ClInclude Include="sync\xrr_telekinesis_sync.h" />
+    <ClInclude Include="sync\xrr_disguise_sync.h" />
+    <ClInclude Include="sync\xrr_peer_report.h" />
+    <ClInclude Include="sync\xrr_relation_sync.h" />
+    <ClInclude Include="sync\xrr_alife_send.h" />
+    <ClInclude Include="sync\xrr_mutant_loot_sync.h" />
+    <ClInclude Include="sync\xrr_npc_use.h" />
+    <ClInclude Include="sync\xrr_teleport_sync.h" />
+    <ClInclude Include="sync\xrr_alife_teleport.h" />
+    <ClInclude Include="sync\xrr_artifact_sync.h" />
+    <ClInclude Include="sync\xrr_news_i18n.h" />
+    <ClInclude Include="sync\xrr_pda_sync.h" />
+    <ClInclude Include="sync\xrr_pda_detail.h" />
+    <ClInclude Include="sync\xrr_squad_sync.h" />
+    <ClInclude Include="sync\xrr_squad_rows.h" />
+    <ClInclude Include="sync\xrr_peer_pstor.h" />
+    <ClInclude Include="sync\xrr_peer_mdata.h" />
+    <ClInclude Include="sync\xrr_world_mdata.h" />
+    <ClInclude Include="sync\xrr_world_modes.h" />
+    <ClInclude Include="sync\xrr_pstor_essentials.h" />
+    <ClInclude Include="sync\xrr_pstor_serialize.h" />
+    <ClInclude Include="sync\xrr_pstor_types.h" />
+    <ClInclude Include="sync\xrr_npc_lock.h" />
+    <ClInclude Include="sync\xrr_trade_sync.h" />
+    <ClInclude Include="sync\xrr_send_to_peer.h" />
+    <ClInclude Include="sync\xrr_item_se_data.h" />
+    <ClInclude Include="sync\xrr_map_mark_sync.h" />
+    <ClInclude Include="sync\xrr_tag_sync.h" />
+    <ClInclude Include="sync\xrr_wounded.h" />
+    <ClInclude Include="sync\xrr_wounded_view.h" />
+    <ClInclude Include="sync\xrr_chat.h" />
+    <ClInclude Include="sync\xrr_rename_sync.h" />
+    <ClInclude Include="sync\xrr_possession.h" />
+    <!-- ui/ -->
+    <ClCompile Include="ui\xrr_nameplates.cpp" />
+    <ClInclude Include="ui\xrr_nameplates.h" />
+    <ClCompile Include="ui\xrr_tag_render.cpp" />
+    <ClCompile Include="ui\xrr_wounded_render.cpp" />
+    <ClCompile Include="ui\xrr_chat_render.cpp" />
+    <ClCompile Include="ui\xrr_message_box_bridge.cpp" />
+    <ClCompile Include="ui\xrr_tick_wnd.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(SolutionDir)xrNetServer\xrNetServer.vcxproj">
+      <Project>{435bac9a-b225-457d-ab40-c9bd0cc8838c}</Project>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+    </ProjectReference>
+    <ProjectReference Include="$(SolutionDir)xrCore\xrCore.vcxproj">
+      <Project>{a0f7d1fb-59a7-4717-a7e4-96f37e91998e}</Project>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

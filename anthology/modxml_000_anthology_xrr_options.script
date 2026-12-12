@@ -1,0 +1,19 @@
+local initialized
+function on_xml_read()
+    if initialized or not axr_main or not axr_main.config then return end
+    local config = axr_main.config
+    local path = getFS():update_path("$app_data_root$", "axr_options.ltx")
+    local input = io.open(path, "rb")
+    if input then
+        local contents = input:read("*a")
+        input:close()
+        local ini = create_ini_file(contents)
+        ini:set_readonly(false)
+        ini:set_override_names(true)
+        config.ini = ini
+        config.cache = {}
+    end
+    config.ini:save_at_end(false)
+    config.fname = path
+    initialized = true
+end

@@ -1,0 +1,6 @@
+; Some Anthology engines export the compass without the native marker methods.
+[utils_catspaw_hudmarks]
+from_1 = "local native_markers = CUIAddonCompass ~= nil"
+to_1 = "local native_markers"
+from_2 = "function UIHUDMarker:__init(args) super()"
+to_2 = "function UIHUDMarker:__init(args) super() if native_markers == nil then native_markers = type(self.SetNativeMarkerVisible) == 'function' and type(self.ConfigureNativeMarker) == 'function' and type(self.ClearNativeMarker) == 'function' and type(self.SampleNativeMarker) == 'function' and type(self.SetNativeMarkerPolicyInterval) == 'function' end"
